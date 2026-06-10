@@ -1,0 +1,23 @@
+# Build output
+dist/
+build/
+*.spec.bak
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Config (user-specific)
+config.json
+
+# Debug / temp
+err/
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OpenClaude
+.openclaude/
