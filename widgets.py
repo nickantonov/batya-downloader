@@ -1,4 +1,4 @@
-# Батя Downloader — widgets.py  (Custom Canvas Widgets v2.1 · Dual Theme)
+# Батя Downloader — widgets.py  (Custom Canvas Widgets v3.0 · Dual Theme)
 # Copyright © Borodachamba Studio by Nick Antonov. All rights reserved.
 
 import tkinter as tk

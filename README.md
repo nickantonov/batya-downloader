@@ -1,4 +1,4 @@
-# Батя Downloader v2.0
+# Батя Downloader v3.0
 
 > Скачивай YouTube-видео одним кликом. От сына — бате ❤
 
@@ -22,7 +22,7 @@
 
 ## Скриншот
 
-![Батя Downloader v2.0](docs/screenshot.png)
+![Батя Downloader v3.0](docs/screenshot.png)
 
 ---
 
@@ -30,9 +30,9 @@
 
 ### Готовый .exe (рекомендуется)
 
-Скачай `BatyaDownloader_Setup_v1.0.exe` из раздела Releases и установи.
+Скачай `BatyaDownloader_Setup_v3.0.exe` из раздела Releases и установи.
 
-Или возьми портабл: `BatyaDownloader_Portable_v2.0_x64.zip` — распакуй и запускай без установки.
+Или возьми портабл: `BatyaDownloader_Portable_v3.0_x64.zip` — распакуй и запускай без установки.
 
 ### Из исходников
 

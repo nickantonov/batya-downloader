@@ -25,7 +25,10 @@ hiddenimports = (
 a = Analysis(
     ['main.py'],
     pathex=[],
-    binaries=[],
+    binaries=[
+        ('bin/ffmpeg.exe', '.'),
+        ('bin/ffprobe.exe', '.'),
+    ],
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],

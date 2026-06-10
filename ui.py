@@ -114,7 +114,7 @@ class BatyaApp(ctk.CTk):
         ctk.set_appearance_mode(_saved_theme)
         ctk.set_default_color_theme("blue")
 
-        self.title("Батя Downloader v2.0")
+        self.title("Батя Downloader v3.0")
         self.resizable(False, False)
         self.geometry("880x520")
         self.configure(fg_color=BG)
@@ -200,7 +200,7 @@ class BatyaApp(ctk.CTk):
             text_color=TEXT
         ).pack(anchor="w")
         ctk.CTkLabel(
-            title_col, text="От сына — бате  ❤  ·  v2.0",
+            title_col, text="От сына — бате  ❤  ·  v3.0",
             font=ctk.CTkFont("Segoe UI", 10, slant="italic"),
             text_color=ACCENT
         ).pack(anchor="w")

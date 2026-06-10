@@ -3,6 +3,14 @@
 
 import yt_dlp
 import os
+import sys
+
+
+def _ffmpeg_path():
+    """Возвращает путь к ffmpeg при запуске из EXE, иначе None (ищет в PATH)."""
+    if getattr(sys, 'frozen', False):
+        return os.path.join(sys._MEIPASS, 'ffmpeg.exe')
+    return None
 
 QUALITY_FORMATS = {
     "4k":    "bestvideo[height<=2160][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=2160]+bestaudio/best",
@@ -21,6 +29,9 @@ def is_valid_youtube_url(url: str) -> bool:
 def get_video_info(url: str) -> dict:
     """Возвращает title, thumbnail, duration без скачивания."""
     opts = {"quiet": True, "no_warnings": True, "skip_download": True}
+    ffmpeg = _ffmpeg_path()
+    if ffmpeg:
+        opts["ffmpeg_location"] = ffmpeg
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=False)
         return {
@@ -78,6 +89,10 @@ def download_video(url: str, output_dir: str, quality: str = "1080p",
         }]
         del ydl_opts["merge_output_format"]
 
+    ffmpeg = _ffmpeg_path()
+    if ffmpeg:
+        ydl_opts["ffmpeg_location"] = ffmpeg
+
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
@@ -91,6 +106,8 @@ def download_video(url: str, output_dir: str, quality: str = "1080p",
             human_msg = "Неверная ссылка. Скопируйте адрес со страницы YouTube."
         elif "no space" in msg.lower():
             human_msg = "Недостаточно места на диске."
+        elif "ffmpeg" in msg.lower() or "postprocessor" in msg.lower():
+            human_msg = "FFmpeg не найден. Переустановите программу."
         else:
             human_msg = "Ошибка при скачивании. Проверьте ссылку и попробуйте снова."
         if error_callback:
