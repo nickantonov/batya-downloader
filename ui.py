@@ -1,4 +1,4 @@
-# Батя Downloader — ui.py  (Redesign 2026 · Glassmorphism Dark)
+# Батя Downloader — ui.py  (Redesign 2026 · Dual Theme)
 # Copyright © Borodachamba Studio by Nick Antonov. All rights reserved.
 
 import customtkinter as ctk
@@ -15,7 +15,7 @@ import ctypes
 import urllib.request
 
 from downloader import download_video, is_valid_youtube_url, get_video_info
-from widgets import GradientButton, GradientProgressBar
+from widgets import GradientButton, GradientProgressBar, BG_DARK, BG_LIGHT
 
 if getattr(sys, "frozen", False):
     _BASE_DIR = os.path.dirname(sys.executable)
@@ -23,19 +23,38 @@ else:
     _BASE_DIR = os.path.dirname(__file__)
 CONFIG_FILE = os.path.join(_BASE_DIR, "config.json")
 
-# ── Цвета ────────────────────────────────────────────────────────────────────
-BG       = "#0D0F1A"
-CARD     = "#141824"
-CARD2    = "#1A2030"
-ACCENT   = "#06B6D4"   # бирюза (cyan-500)
-ACCENT2  = "#3B82F6"   # синий
-ACCENT_H = "#0891B2"   # hover — темнее
-BORDER   = "#1E3A4A"
-TEXT     = "#F1F5F9"
-SUBTEXT  = "#64748B"
+# ── Цвета: кортежи (светлая, тёмная) для CTk-виджетов ────────────────────────
+BG      = ("#F0F6FF", "#0D0F1A")
+CARD    = ("#FFFFFF", "#141824")
+CARD2   = ("#EEF2F8", "#1A2030")
+BORDER  = ("#CBD5E1", "#1E3A4A")
+TEXT    = ("#0F172A", "#F1F5F9")
+SUBTEXT = ("#94A3B8", "#64748B")
+
+# Акцентные — единые для обеих тем (хорошо видны на светлом и тёмном)
+ACCENT   = "#0891B2"
+ACCENT2  = "#3B82F6"
+ACCENT_H = "#0E7490"
 SUCCESS  = "#22C55E"
 ERROR    = "#EF4444"
 WARN     = "#F59E0B"
+
+# ── Скалярные резолверы (для tk-виджетов и Canvas) ────────────────────────────
+
+def _res_bg() -> str:
+    return BG_LIGHT if ctk.get_appearance_mode() == "Light" else BG_DARK
+
+def _res_card2() -> str:
+    return "#EEF2F8" if ctk.get_appearance_mode() == "Light" else "#1A2030"
+
+def _res_border() -> str:
+    return "#CBD5E1" if ctk.get_appearance_mode() == "Light" else "#1E3A4A"
+
+def _res_text() -> str:
+    return "#0F172A" if ctk.get_appearance_mode() == "Light" else "#F1F5F9"
+
+def _res_subtext() -> str:
+    return "#94A3B8" if ctk.get_appearance_mode() == "Light" else "#64748B"
 
 # ── Качество ──────────────────────────────────────────────────────────────────
 QUALITY_OPTIONS = ["4K", "1080p", "720p", "480p", "MP3"]
@@ -88,15 +107,18 @@ def _apply_dark_titlebar(hwnd: int):
 class BatyaApp(ctk.CTk):
     def __init__(self):
         super().__init__()
+
+        # Загружаем конфиг и применяем тему ДО построения UI
+        self._config = load_config()
+        _saved_theme = self._config.get("theme", "Dark")
+        ctk.set_appearance_mode(_saved_theme)
+        ctk.set_default_color_theme("blue")
+
         self.title("Батя Downloader v2.0")
         self.resizable(False, False)
         self.geometry("880x520")
         self.configure(fg_color=BG)
 
-        ctk.set_appearance_mode("Dark")
-        ctk.set_default_color_theme("blue")
-
-        self._config = load_config()
         self._queue: queue.Queue = queue.Queue()
         self._downloading = False
         self._info_timer = None
@@ -118,15 +140,13 @@ class BatyaApp(ctk.CTk):
         if os.path.exists(_logo_path):
             try:
                 _pil = Image.open(_logo_path).convert("RGBA")
-                _lh = 52
-                _lw = int(_pil.width * _lh / _pil.height)
+                _lh  = 52
+                _lw  = int(_pil.width * _lh / _pil.height)
                 _pil_r = _pil.resize((_lw, _lh), Image.LANCZOS)
                 self._logo_img = ctk.CTkImage(
-                    light_image=_pil_r, dark_image=_pil_r, size=(_lw, _lh)
-                )
-                # Иконка окна
+                    light_image=_pil_r, dark_image=_pil_r, size=(_lw, _lh))
                 _ico = _pil.resize((64, 64), Image.LANCZOS)
-                _ph = ImageTk.PhotoImage(_ico)
+                _ph  = ImageTk.PhotoImage(_ico)
                 self._iconphoto_ref = _ph
                 self.iconphoto(True, _ph)
             except Exception:
@@ -139,6 +159,11 @@ class BatyaApp(ctk.CTk):
                 self.iconbitmap(_icon_path)
 
         self._build_ui()
+
+        # Синхронизируем Canvas-виджеты с текущей темой
+        self._download_btn.set_bg(_res_bg())
+        self._progressbar.set_bg(_res_bg())
+
         self._auto_paste_url()
         self._poll_queue()
 
@@ -160,7 +185,6 @@ class BatyaApp(ctk.CTk):
         hdr.grid_propagate(False)
         hdr.grid_columnconfigure(1, weight=1)
 
-        # Логотип + надпись всегда рядом
         logo_row = ctk.CTkFrame(hdr, fg_color="transparent")
         logo_row.grid(row=0, column=0, padx=(20, 0), pady=8, sticky="w")
 
@@ -182,7 +206,7 @@ class BatyaApp(ctk.CTk):
         ).pack(anchor="w")
 
         # Переключатель темы
-        _saved = self._config.get("theme", "Dark")
+        _saved  = self._config.get("theme", "Dark")
         _seg_val = {"Light": "☀", "Dark": "🌙", "System": "Авто"}.get(_saved, "🌙")
         self._theme_seg = ctk.CTkSegmentedButton(
             hdr, values=["☀", "Авто", "🌙"],
@@ -194,7 +218,7 @@ class BatyaApp(ctk.CTk):
             selected_hover_color=ACCENT_H,
             unselected_color=CARD2,
             unselected_hover_color=BORDER,
-            text_color=TEXT
+            text_color=TEXT,
         )
         self._theme_seg.set(_seg_val)
         self._theme_seg.grid(row=0, column=2, padx=(0, 20), pady=8)
@@ -202,8 +226,8 @@ class BatyaApp(ctk.CTk):
         # ── ОСНОВНАЯ ОБЛАСТЬ ──────────────────────────────────────────────────
         body = ctk.CTkFrame(self, fg_color=BG)
         body.grid(row=1, column=0, sticky="nsew")
-        body.grid_columnconfigure(0, weight=1)  # левая
-        body.grid_columnconfigure(1, minsize=320)  # правая
+        body.grid_columnconfigure(0, weight=1)
+        body.grid_columnconfigure(1, minsize=320)
         body.grid_rowconfigure(0, weight=1)
 
         left  = self._build_left(body)
@@ -218,14 +242,13 @@ class BatyaApp(ctk.CTk):
             text="© Borodachamba Studio by Nick Antonov. All rights reserved.",
             font=ctk.CTkFont("Segoe UI", 9),
             text_color=SUBTEXT,
-            fg_color=CARD
+            fg_color=CARD,
         ).grid(row=2, column=0, sticky="ew", ipady=5)
 
-    # ── ЛЕВАЯ КОЛОНКА ─────────────────────────────────────────────────────────
+    # ── ЛЕВАЯ КОЛОНКА ────────────────────────────────────────────────────────
     def _build_left(self, parent) -> ctk.CTkFrame:
         f = ctk.CTkFrame(parent, fg_color="transparent")
         f.grid_columnconfigure(0, weight=1)
-        f.grid_rowconfigure(2, weight=1)  # spacer перед кнопкой
 
         # URL
         url_card = ctk.CTkFrame(f, fg_color=CARD, corner_radius=16,
@@ -236,7 +259,7 @@ class BatyaApp(ctk.CTk):
         ctk.CTkLabel(
             url_card, text="ССЫЛКА НА ВИДЕО",
             font=ctk.CTkFont("Segoe UI", 10, "bold"),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         ).grid(row=0, column=0, columnspan=3, sticky="w", padx=16, pady=(12, 4))
 
         self._url_var = ctk.StringVar()
@@ -249,12 +272,10 @@ class BatyaApp(ctk.CTk):
             fg_color=CARD2, border_color=BORDER,
             text_color=TEXT,
             placeholder_text_color=SUBTEXT,
-            corner_radius=10, height=40, border_width=1
+            corner_radius=10, height=40, border_width=1,
         )
         self._url_entry.grid(row=1, column=0, sticky="ew",
                              padx=(14, 6), pady=(0, 14))
-
-        # Правый клик — контекстное меню
         self._url_entry.bind("<Button-3>", self._show_url_context_menu)
 
         ctk.CTkButton(
@@ -262,7 +283,7 @@ class BatyaApp(ctk.CTk):
             corner_radius=10, font=ctk.CTkFont("Segoe UI", 14),
             fg_color=CARD2, hover_color=BORDER,
             text_color=TEXT, border_width=1, border_color=BORDER,
-            command=self._paste_url
+            command=self._paste_url,
         ).grid(row=1, column=1, padx=(0, 6), pady=(0, 14))
 
         ctk.CTkButton(
@@ -270,7 +291,7 @@ class BatyaApp(ctk.CTk):
             corner_radius=10, font=ctk.CTkFont("Segoe UI", 13),
             fg_color=CARD2, hover_color=BORDER,
             text_color=SUBTEXT, border_width=1, border_color=BORDER,
-            command=lambda: self._url_var.set("")
+            command=lambda: self._url_var.set(""),
         ).grid(row=1, column=2, padx=(0, 14), pady=(0, 14))
 
         # Качество
@@ -282,7 +303,7 @@ class BatyaApp(ctk.CTk):
         ctk.CTkLabel(
             q_card, text="КАЧЕСТВО",
             font=ctk.CTkFont("Segoe UI", 10, "bold"),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         ).grid(row=0, column=0, sticky="w", padx=16, pady=(12, 6))
 
         self._quality_seg = ctk.CTkSegmentedButton(
@@ -296,7 +317,7 @@ class BatyaApp(ctk.CTk):
             selected_hover_color=ACCENT_H,
             unselected_color=CARD2,
             unselected_hover_color=BORDER,
-            text_color=TEXT
+            text_color=TEXT,
         )
         self._quality_seg.grid(row=1, column=0, sticky="ew",
                                padx=14, pady=(0, 14))
@@ -314,13 +335,13 @@ class BatyaApp(ctk.CTk):
         ctk.CTkLabel(
             prog_row, text="ПРОГРЕСС",
             font=ctk.CTkFont("Segoe UI", 10, "bold"),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         ).grid(row=0, column=0, sticky="w")
 
         self._percent_label = ctk.CTkLabel(
             prog_row, text="—",
             font=ctk.CTkFont("Segoe UI", 10, "bold"),
-            text_color=ACCENT
+            text_color=ACCENT,
         )
         self._percent_label.grid(row=0, column=1, sticky="e")
 
@@ -329,14 +350,14 @@ class BatyaApp(ctk.CTk):
         self._progressbar.grid(row=1, column=0, sticky="ew",
                                padx=14, pady=(0, 14))
 
-        # Кнопка скачать (градиентная) + кнопка отмена
+        # Кнопки: скачать + отмена
         btn_row = ctk.CTkFrame(f, fg_color="transparent")
         btn_row.grid(row=3, column=0, sticky="ew", pady=(12, 0))
         btn_row.grid_columnconfigure(0, weight=1)
 
         self._download_btn = GradientButton(
             btn_row, text="⬇   СКАЧАТЬ ВИДЕО",
-            command=self._start_download, height=54
+            command=self._start_download, height=54,
         )
         self._download_btn.grid(row=0, column=0, sticky="ew")
 
@@ -344,16 +365,16 @@ class BatyaApp(ctk.CTk):
             btn_row, text="✕ Отмена",
             font=ctk.CTkFont("Segoe UI", 12),
             height=36, corner_radius=12,
-            fg_color=CARD2, hover_color="#3D1A1A",
-            text_color=ERROR, border_width=1, border_color="#4D2020",
-            command=self._cancel_download
+            fg_color=CARD2, hover_color=("#FFD5D5", "#3D1A1A"),
+            text_color=ERROR, border_width=1, border_color=("#FFB3B3", "#4D2020"),
+            command=self._cancel_download,
         )
         self._cancel_btn.grid(row=1, column=0, sticky="ew", pady=(6, 0))
-        self._cancel_btn.grid_remove()  # скрыта до начала скачивания
+        self._cancel_btn.grid_remove()
 
         return f
 
-    # ── ПРАВАЯ КОЛОНКА ────────────────────────────────────────────────────────
+    # ── ПРАВАЯ КОЛОНКА ───────────────────────────────────────────────────────
     def _build_right(self, parent) -> ctk.CTkFrame:
         f = ctk.CTkFrame(parent, fg_color="transparent")
         f.grid_columnconfigure(0, weight=1)
@@ -362,55 +383,51 @@ class BatyaApp(ctk.CTk):
         # Превью карточка
         self._preview_card = ctk.CTkFrame(
             f, fg_color=CARD, corner_radius=16,
-            border_width=1, border_color=BORDER
+            border_width=1, border_color=BORDER,
         )
         self._preview_card.grid(row=0, column=0, sticky="nsew")
         self._preview_card.grid_columnconfigure(0, weight=1)
         self._preview_card.grid_rowconfigure(0, weight=1)
 
-        # Placeholder (когда URL не введён)
+        # Placeholder
         self._placeholder_frame = ctk.CTkFrame(
-            self._preview_card, fg_color="transparent"
-        )
+            self._preview_card, fg_color="transparent")
         self._placeholder_frame.grid(row=0, column=0, sticky="nsew")
         ctk.CTkLabel(
             self._placeholder_frame,
-            text="🎬",
-            font=ctk.CTkFont(size=42)
+            text="🎬", font=ctk.CTkFont(size=42),
         ).pack(expand=True, pady=(20, 4))
         ctk.CTkLabel(
             self._placeholder_frame,
             text="Вставьте ссылку на YouTube",
             font=ctk.CTkFont("Segoe UI", 12),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         ).pack(pady=(0, 20))
 
         # Спиннер
         self._spinner_frame = ctk.CTkFrame(
-            self._preview_card, fg_color="transparent"
-        )
+            self._preview_card, fg_color="transparent")
         ctk.CTkLabel(
             self._spinner_frame,
             text="Загружаем информацию...",
             font=ctk.CTkFont("Segoe UI", 11),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         ).pack(expand=True, pady=(20, 8))
         self._spinner_bar = ctk.CTkProgressBar(
             self._spinner_frame, mode="indeterminate",
             corner_radius=4, height=4,
-            fg_color=CARD2, progress_color=ACCENT2
+            fg_color=CARD2, progress_color=ACCENT2,
         )
         self._spinner_bar.pack(fill="x", padx=20, pady=(0, 20))
 
         # Инфо о видео
         self._info_frame = ctk.CTkFrame(
-            self._preview_card, fg_color="transparent"
-        )
+            self._preview_card, fg_color="transparent")
         self._info_frame.grid_columnconfigure(0, weight=1)
 
         self._thumb_label = ctk.CTkLabel(
             self._info_frame, text="", width=280, height=157,
-            corner_radius=12, fg_color=CARD2
+            corner_radius=12, fg_color=CARD2,
         )
         self._thumb_label.grid(row=0, column=0, padx=14, pady=(14, 8), sticky="ew")
 
@@ -418,14 +435,14 @@ class BatyaApp(ctk.CTk):
             self._info_frame, text="",
             font=ctk.CTkFont("Segoe UI", 12, "bold"),
             text_color=TEXT, wraplength=280,
-            anchor="w", justify="left"
+            anchor="w", justify="left",
         )
         self._video_title_lbl.grid(row=1, column=0, sticky="ew", padx=14, pady=(0, 2))
 
         self._video_meta_lbl = ctk.CTkLabel(
             self._info_frame, text="",
             font=ctk.CTkFont("Segoe UI", 10),
-            text_color=SUBTEXT, anchor="w"
+            text_color=SUBTEXT, anchor="w",
         )
         self._video_meta_lbl.grid(row=2, column=0, sticky="ew",
                                   padx=14, pady=(0, 14))
@@ -433,7 +450,7 @@ class BatyaApp(ctk.CTk):
         # Папка сохранения
         folder_card = ctk.CTkFrame(
             f, fg_color=CARD, corner_radius=16,
-            border_width=1, border_color=BORDER
+            border_width=1, border_color=BORDER,
         )
         folder_card.grid(row=1, column=0, sticky="ew", pady=(10, 0))
         folder_card.grid_columnconfigure(0, weight=1)
@@ -441,11 +458,10 @@ class BatyaApp(ctk.CTk):
         ctk.CTkLabel(
             folder_card, text="ПАПКА СОХРАНЕНИЯ",
             font=ctk.CTkFont("Segoe UI", 10, "bold"),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         ).grid(row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(10, 4))
 
-        default_folder = self._config.get(
-            "last_folder", os.path.expanduser("~/Videos"))
+        default_folder = self._config.get("last_folder", os.path.expanduser("~/Videos"))
         self._folder_var = ctk.StringVar(value=default_folder)
 
         ctk.CTkEntry(
@@ -454,44 +470,38 @@ class BatyaApp(ctk.CTk):
             state="readonly",
             fg_color=CARD2, border_color=BORDER,
             text_color=TEXT,
-            corner_radius=10, height=34, border_width=1
+            corner_radius=10, height=34, border_width=1,
         ).grid(row=1, column=0, sticky="ew", padx=(14, 6), pady=(0, 12))
 
         ctk.CTkButton(
             folder_card, text="📁", width=34, height=34,
-            corner_radius=10,
-            font=ctk.CTkFont("Segoe UI", 14),
+            corner_radius=10, font=ctk.CTkFont("Segoe UI", 14),
             fg_color=CARD2, hover_color=BORDER,
             text_color=TEXT, border_width=1, border_color=BORDER,
-            command=self._choose_folder
+            command=self._choose_folder,
         ).grid(row=1, column=1, padx=(0, 14), pady=(0, 12))
 
         # Светодиоды + статус
         status_card = ctk.CTkFrame(
             f, fg_color=CARD, corner_radius=16,
-            border_width=1, border_color=BORDER
+            border_width=1, border_color=BORDER,
         )
         status_card.grid(row=2, column=0, sticky="ew", pady=(10, 0))
         status_card.grid_columnconfigure(0, weight=1)
 
-        # LED строка
         led_row = ctk.CTkFrame(status_card, fg_color="transparent")
         led_row.grid(row=0, column=0, pady=(12, 6))
 
         def _make_led(parent, label: str):
             frm = ctk.CTkFrame(parent, fg_color="transparent")
             frm.pack(side="left", padx=14)
-            dot = ctk.CTkFrame(
-                frm, width=16, height=16, corner_radius=8,
-                fg_color=BORDER
-            )
+            dot = ctk.CTkFrame(frm, width=16, height=16,
+                               corner_radius=8, fg_color=BORDER)
             dot.pack()
             dot.pack_propagate(False)
-            ctk.CTkLabel(
-                frm, text=label,
-                font=ctk.CTkFont("Segoe UI", 9),
-                text_color=SUBTEXT
-            ).pack(pady=(4, 0))
+            ctk.CTkLabel(frm, text=label,
+                         font=ctk.CTkFont("Segoe UI", 9),
+                         text_color=SUBTEXT).pack(pady=(4, 0))
             return dot
 
         self._led_yellow = _make_led(led_row, "Жду")
@@ -503,11 +513,10 @@ class BatyaApp(ctk.CTk):
         self._status_label = ctk.CTkLabel(
             status_card, textvariable=self._status_var,
             font=ctk.CTkFont("Segoe UI", 11),
-            text_color=SUBTEXT
+            text_color=SUBTEXT,
         )
         self._status_label.grid(row=1, column=0, pady=(0, 12))
 
-        # Показываем placeholder по умолчанию
         self._show_placeholder()
         return f
 
@@ -521,6 +530,10 @@ class BatyaApp(ctk.CTk):
         ctk.set_appearance_mode(mode)
         self._config["theme"] = mode
         save_config(self._config)
+        # Синхронизируем Canvas-виджеты (CTk не управляет ими автоматически)
+        new_bg = _res_bg()
+        self._download_btn.set_bg(new_bg)
+        self._progressbar.set_bg(new_bg)
 
     # ─────────────────────────────────────────────────────────────────────────
     #  КАЧЕСТВО
@@ -562,7 +575,6 @@ class BatyaApp(ctk.CTk):
         title = info.get("title", "Неизвестное видео")
         secs  = info.get("duration", 0) or 0
         dur   = f"⏱ {secs // 60}:{secs % 60:02d}  ·  YouTube" if secs else "YouTube"
-
         self._video_title_lbl.configure(text=title)
         self._video_meta_lbl.configure(text=dur)
 
@@ -571,8 +583,7 @@ class BatyaApp(ctk.CTk):
             self.after_cancel(self._info_timer)
         url = self._url_var.get().strip()
         if is_valid_youtube_url(url):
-            self._info_timer = self.after(
-                700, lambda: self._begin_fetch(url))
+            self._info_timer = self.after(700, lambda: self._begin_fetch(url))
         else:
             self._show_placeholder()
             self._set_leds("idle")
@@ -581,15 +592,13 @@ class BatyaApp(ctk.CTk):
         self._info_timer = None
         self._set_leds("working")
         self._show_spinner()
-        threading.Thread(
-            target=self._fetch_thread, args=(url,), daemon=True
-        ).start()
+        threading.Thread(target=self._fetch_thread, args=(url,), daemon=True).start()
 
     def _fetch_thread(self, url: str):
         try:
             info = get_video_info(url)
             thumb_ctk = None
-            video_id = self._extract_video_id(url)
+            video_id  = self._extract_video_id(url)
             if video_id:
                 for q in ("maxresdefault", "hqdefault", "mqdefault"):
                     thumb_url = f"https://img.youtube.com/vi/{video_id}/{q}.jpg"
@@ -607,8 +616,7 @@ class BatyaApp(ctk.CTk):
                                 pil = pil.crop((0, top, w, top + th))
                             pil = pil.resize((280, 157), Image.LANCZOS)
                             thumb_ctk = ctk.CTkImage(
-                                light_image=pil, dark_image=pil,
-                                size=(280, 157))
+                                light_image=pil, dark_image=pil, size=(280, 157))
                             break
                     except Exception:
                         continue
@@ -635,7 +643,7 @@ class BatyaApp(ctk.CTk):
     def _choose_folder(self):
         folder = filedialog.askdirectory(
             title="Выберите папку для сохранения",
-            initialdir=self._folder_var.get()
+            initialdir=self._folder_var.get(),
         )
         if folder:
             self._folder_var.set(folder)
@@ -657,17 +665,18 @@ class BatyaApp(ctk.CTk):
 
     def _show_url_context_menu(self, event):
         import tkinter as tk
-        menu = tk.Menu(self, tearoff=0,
-                       bg=CARD2, fg=TEXT,
-                       activebackground=ACCENT, activeforeground=TEXT,
-                       bd=0, relief="flat")
+        card2 = _res_card2()
+        text  = _res_text()
+        menu  = tk.Menu(self, tearoff=0,
+                        bg=card2, fg=text,
+                        activebackground=ACCENT, activeforeground="#F1F5F9",
+                        bd=0, relief="flat")
         menu.add_command(label="Вставить", command=self._paste_url)
         menu.add_command(label="Копировать",
-                         command=lambda: self.clipboard_clear() or
-                         self.clipboard_append(self._url_var.get()))
+                         command=lambda: (self.clipboard_clear(),
+                                         self.clipboard_append(self._url_var.get())))
         menu.add_separator()
-        menu.add_command(label="Очистить",
-                         command=lambda: self._url_var.set(""))
+        menu.add_command(label="Очистить", command=lambda: self._url_var.set(""))
         try:
             menu.tk_popup(event.x_root, event.y_root)
         finally:
@@ -693,10 +702,10 @@ class BatyaApp(ctk.CTk):
         if self._downloading:
             return
 
-        url    = self._url_var.get().strip()
-        folder = self._folder_var.get().strip()
+        url        = self._url_var.get().strip()
+        folder     = self._folder_var.get().strip()
         qual_label = self._quality_var.get()
-        quality = QUALITY_KEYS[QUALITY_OPTIONS.index(qual_label)]
+        quality    = QUALITY_KEYS[QUALITY_OPTIONS.index(qual_label)]
 
         if not url:
             self._set_status("Вставьте ссылку на видео.", error=True)
@@ -708,7 +717,7 @@ class BatyaApp(ctk.CTk):
             self._set_status("Выберите папку для сохранения.", error=True)
             return
 
-        self._downloading = True
+        self._downloading      = True
         self._cancel_requested = False
         self._download_btn.configure(state="disabled", text="⏳  Скачивание...")
         self._cancel_btn.grid()
@@ -727,7 +736,7 @@ class BatyaApp(ctk.CTk):
                 "error_callback":    lambda msg: self._queue.put(("error", msg)),
                 "cancel_check":      lambda: self._cancel_requested,
             },
-            daemon=True
+            daemon=True,
         ).start()
 
     def _poll_queue(self):
@@ -774,7 +783,7 @@ class BatyaApp(ctk.CTk):
             self._cancel_btn.configure(state="disabled")
 
     def _reset_button(self):
-        self._downloading = False
+        self._downloading      = False
         self._cancel_requested = False
         self._download_btn.configure(state="normal", text="⬇   СКАЧАТЬ ВИДЕО")
         self._cancel_btn.grid_remove()
@@ -784,30 +793,27 @@ class BatyaApp(ctk.CTk):
     # ─────────────────────────────────────────────────────────────────────────
 
     def _set_leds(self, state: str):
-        # Остановить пульс
         if self._pulse_timer:
             self.after_cancel(self._pulse_timer)
             self._pulse_timer = None
 
-        off = BORDER
         cfg = {
-            "idle":        (off,   off,       off),
-            "working":     (WARN,  off,       off),
-            "downloading": (off,   ERROR,     off),
-            "done":        (off,   off,       SUCCESS),
+            "idle":        (BORDER, BORDER, BORDER),
+            "working":     (WARN,   BORDER, BORDER),
+            "downloading": (BORDER, ERROR,  BORDER),
+            "done":        (BORDER, BORDER, SUCCESS),
         }
-        y, r, g = cfg.get(state, (off, off, off))
+        y, r, g = cfg.get(state, (BORDER, BORDER, BORDER))
         self._led_yellow.configure(fg_color=y)
         self._led_red.configure(fg_color=r)
         self._led_green.configure(fg_color=g)
 
-        # Пульс для активных состояний
         if state == "downloading":
             self._start_pulse(self._led_red, ERROR, "#992222")
         elif state == "working":
             self._start_pulse(self._led_yellow, WARN, "#B45309")
 
-    def _start_pulse(self, led, color_a: str, color_b: str):
+    def _start_pulse(self, led, color_a, color_b):
         self._pulse_state = not self._pulse_state
         led.configure(fg_color=color_a if self._pulse_state else color_b)
         self._pulse_timer = self.after(
