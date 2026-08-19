@@ -151,7 +151,7 @@ class BatyaApp(ctk.CTk):
 
         # Логотип
         self._logo_img = None
-        _logo_path = os.path.join(_BASE_DIR, "img", "yarlik_progi.png")
+        _logo_path = os.path.join(os.path.dirname(__file__), "img", "yarlik_progi.png")
         if getattr(sys, "frozen", False):
             _logo_path = os.path.join(sys._MEIPASS, "img", "yarlik_progi.png")
         if os.path.exists(_logo_path):
@@ -169,7 +169,7 @@ class BatyaApp(ctk.CTk):
             except Exception:
                 pass
         else:
-            _icon_path = os.path.join(_BASE_DIR, "img", "icon.ico")
+            _icon_path = os.path.join(os.path.dirname(__file__), "img", "icon.ico")
             if getattr(sys, "frozen", False):
                 _icon_path = os.path.join(sys._MEIPASS, "img", "icon.ico")
             if os.path.exists(_icon_path):
