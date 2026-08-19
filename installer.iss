@@ -11,10 +11,13 @@ AppId={{B4A7A-D0WN-L04D-BATY4-2024}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+VersionInfoVersion=3.0.0
 AppPublisherURL=https://github.com
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf64}\BatyaDownloader
 ArchitecturesInstallIn64BitMode=x64compatible
+; Всегда ставим в свежую папку Program Files (не переиспользуем путь старой версии)
+UsePreviousAppDir=no
 DefaultGroupName={#AppName}
 OutputDir=dist
 OutputBaseFilename=BatyaDownloader_Setup_V3_auto
@@ -30,12 +33,12 @@ UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName} {#AppVersion}
 CloseApplications=yes
 RestartApplications=yes
-; При обновлении всегда ставим в ту же папку, где была прошлая версия
-UsePreviousAppDir=yes
 
 [InstallDelete]
-; Полностью удаляем старую версию перед установкой новой
+; Гарантированно вычищаем старую версию из любых каталогов установки
 Type: filesandordirs; Name: "{app}"
+Type: filesandordirs; Name: "{autopf64}\BatyaDownloader"
+Type: filesandordirs; Name: "{autopf32}\BatyaDownloader"
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"

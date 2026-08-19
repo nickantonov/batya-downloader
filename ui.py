@@ -17,11 +17,14 @@ import urllib.request
 from downloader import download_video, is_valid_youtube_url, get_video_info
 from widgets import GradientButton, GradientProgressBar, BG_DARK, BG_LIGHT
 
-if getattr(sys, "frozen", False):
-    _BASE_DIR = os.path.dirname(sys.executable)
-else:
-    _BASE_DIR = os.path.dirname(__file__)
-CONFIG_FILE = os.path.join(_BASE_DIR, "config.json")
+# Храним настройки в %APPDATA% — работает на любом ПК и не зависит от прав
+# на запись рядом с exe (в Program Files писать нельзя)
+_CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "BatyaDownloader")
+try:
+    os.makedirs(_CONFIG_DIR, exist_ok=True)
+except Exception:
+    pass
+CONFIG_FILE = os.path.join(_CONFIG_DIR, "config.json")
 
 # ── Цвета: кортежи (светлая, тёмная) для CTk-виджетов ────────────────────────
 BG      = ("#F0F6FF", "#0D0F1A")
@@ -66,6 +69,19 @@ def load_config() -> dict:
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
+        except Exception:
+            pass
+    legacy = os.path.join(os.path.dirname(sys.executable), "config.json")
+    if os.path.exists(legacy):
+        try:
+            with open(legacy, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            try:
+                with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+                    json.dump(data, f, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
+            return data
         except Exception:
             pass
     return {}
