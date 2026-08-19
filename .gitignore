@@ -21,3 +21,6 @@ err/
 
 # OpenClaude
 .openclaude/
+
+# Release archives
+*.rar
