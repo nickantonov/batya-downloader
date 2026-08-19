@@ -22,13 +22,13 @@ echo [3/5] Собираем инсталлятор...
 
 echo.
 echo [4/5] Собираем портабл ZIP...
-python -c "import zipfile,os; z=zipfile.ZipFile('dist\\BatyaDownloader_Portable_v3.0_x64.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9); z.write('dist\\BatyaDownloader.exe','BatyaDownloader\\BatyaDownloader.exe'); z.close(); print('ZIP ok,', os.path.getsize('dist\\BatyaDownloader_Portable_v3.0_x64.zip')//1024//1024, 'MB')"
+python -c "import zipfile,os; z=zipfile.ZipFile('dist\\BatyaDownloader_Portable_V3_auto_x64.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9); z.write('dist\\BatyaDownloader.exe','BatyaDownloader\\BatyaDownloader.exe'); z.close(); print('ZIP ok,', os.path.getsize('dist\\BatyaDownloader_Portable_V3_auto_x64.zip')//1024//1024, 'MB')"
 
 echo.
 echo [5/5] Готово!
 echo.
 echo  Программа:   dist\BatyaDownloader.exe
-echo  Инсталлятор: dist\BatyaDownloader_Setup_v3.0.exe
-echo  Портабл:     dist\BatyaDownloader_Portable_v3.0_x64.zip
+echo  Инсталлятор: dist\BatyaDownloader_Setup_V3_auto.exe
+echo  Портабл:     dist\BatyaDownloader_Portable_V3_auto_x64.zip
 echo.
 pause

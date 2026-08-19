@@ -52,9 +52,9 @@
 
 ### Готовый .exe (рекомендуется)
 
-Скачай `BatyaDownloader_Setup_v3.0.exe` из раздела Releases и установи.
+Скачай `BatyaDownloader_Setup_V3_auto.exe` из раздела Releases и установи.
 
-Или возьми портабл: `BatyaDownloader_Portable_v3.0_x64.zip` — распакуй и запускай без установки.
+Или возьми портабл: `BatyaDownloader_Portable_V3_auto_x64.zip` — распакуй и запускай без установки.
 
 ### Из исходников
 
