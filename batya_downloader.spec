@@ -19,6 +19,7 @@ hiddenimports = (
         'yt_dlp',
         'yt_dlp.extractor',
         'yt_dlp.extractor.youtube',
+        'self_heal',
     ]
 )
 

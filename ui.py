@@ -126,6 +126,7 @@ class BatyaApp(ctk.CTk):
         self._pulse_timer = None
         self._pulse_state = False
         self._cancel_requested = False
+        self._heal_window = None
 
         # Качество
         saved_key = self._config.get("quality", "1080p")
@@ -221,7 +222,16 @@ class BatyaApp(ctk.CTk):
             text_color=TEXT,
         )
         self._theme_seg.set(_seg_val)
-        self._theme_seg.grid(row=0, column=2, padx=(0, 20), pady=8)
+        self._theme_seg.grid(row=0, column=2, padx=(0, 10), pady=8)
+
+        self._heal_btn = ctk.CTkButton(
+            hdr, text="🛠", width=40, height=30,
+            corner_radius=10, font=ctk.CTkFont("Segoe UI", 13),
+            fg_color=CARD2, hover_color=BORDER,
+            text_color=TEXT, border_width=1, border_color=BORDER,
+            command=self._open_heal_window,
+        )
+        self._heal_btn.grid(row=0, column=3, padx=(0, 20), pady=8)
 
         # ── ОСНОВНАЯ ОБЛАСТЬ ──────────────────────────────────────────────────
         body = ctk.CTkFrame(self, fg_color=BG)
@@ -545,6 +555,24 @@ class BatyaApp(ctk.CTk):
         save_config(self._config)
 
     # ─────────────────────────────────────────────────────────────────────────
+    #  САМОЛЕЧЕНИЕ
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def _open_heal_window(self):
+        if self._heal_window and self._heal_window.winfo_exists():
+            self._heal_window.focus()
+            return
+        self._heal_window = HealWindow(
+            self,
+            auto_heal=bool(self._config.get("auto_heal", True)),
+            on_auto_heal=self._set_auto_heal,
+        )
+
+    def _set_auto_heal(self, value: bool):
+        self._config["auto_heal"] = bool(value)
+        save_config(self._config)
+
+    # ─────────────────────────────────────────────────────────────────────────
     #  VIDEO PREVIEW
     # ─────────────────────────────────────────────────────────────────────────
 
@@ -735,6 +763,8 @@ class BatyaApp(ctk.CTk):
                 "done_callback":     lambda fp: self._queue.put(("done", fp)),
                 "error_callback":    lambda msg: self._queue.put(("error", msg)),
                 "cancel_check":      lambda: self._cancel_requested,
+                "status_callback":   lambda msg: self._queue.put(("status", msg)),
+                "heal":              bool(self._config.get("auto_heal", True)),
             },
             daemon=True,
         ).start()
@@ -753,6 +783,8 @@ class BatyaApp(ctk.CTk):
                     self._reset_button()
                     self._set_leds("done")
                     open_folder(value)
+                elif event == "status":
+                    self._set_status(value)
                 elif event == "error":
                     self._set_status(value, error=True)
                     self._reset_button()
@@ -818,3 +850,173 @@ class BatyaApp(ctk.CTk):
         led.configure(fg_color=color_a if self._pulse_state else color_b)
         self._pulse_timer = self.after(
             500, lambda: self._start_pulse(led, color_a, color_b))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+class HealWindow(ctk.CTkToplevel):
+    """Окно обслуживания: проверка и обновление yt-dlp (самолечение)."""
+
+    def __init__(self, master, auto_heal: bool, on_auto_heal):
+        super().__init__(master)
+        self.title("Самолечение · yt-dlp")
+        self.resizable(False, False)
+        self.configure(fg_color=BG)
+        self.transient(master)
+        self._on_auto_heal = on_auto_heal
+        self._q: queue.Queue = queue.Queue()
+        self._busy = False
+
+        self.after(100, lambda: self._center(master))
+
+        ctk.CTkLabel(
+            self, text="🛠  ОБСЛУЖИВАНИЕ ПРОГРАММЫ",
+            font=ctk.CTkFont("Segoe UI", 16, "bold"),
+            text_color=TEXT
+        ).pack(anchor="w", padx=20, pady=(18, 2))
+        ctk.CTkLabel(
+            self,
+            text="YouTube меняет алгоритмы, и устаревший yt-dlp перестаёт качать.\n"
+                 "Обновите его здесь в один клик — или включите авто-исправление.",
+            font=ctk.CTkFont("Segoe UI", 11), text_color=SUBTEXT, justify="left"
+        ).pack(anchor="w", padx=20, pady=(0, 12))
+
+        self._ver_lbl = ctk.CTkLabel(
+            self, text="Текущая версия yt-dlp: …",
+            font=ctk.CTkFont("Segoe UI", 12, "bold"), text_color=ACCENT
+        )
+        self._ver_lbl.pack(anchor="w", padx=20, pady=(4, 10))
+
+        self._check_btn = ctk.CTkButton(
+            self, text="🔍  Проверить обновление", height=38, corner_radius=10,
+            fg_color=CARD2, hover_color=BORDER, border_width=1, border_color=BORDER,
+            font=ctk.CTkFont("Segoe UI", 12, "bold"), text_color=TEXT,
+            command=self._do_check
+        )
+        self._check_btn.pack(fill="x", padx=20, pady=4)
+
+        self._update_btn = ctk.CTkButton(
+            self, text="⬇  Обновить yt-dlp", height=38, corner_radius=10,
+            fg_color=ACCENT, hover_color=ACCENT_H,
+            font=ctk.CTkFont("Segoe UI", 12, "bold"), text_color=TEXT,
+            command=self._do_update
+        )
+        self._update_btn.pack(fill="x", padx=20, pady=4)
+
+        self._auto_heal_var = ctk.BooleanVar(value=auto_heal)
+        self._auto_ck = ctk.CTkCheckBox(
+            self, text="Авто-исправление при ошибке скачивания",
+            variable=self._auto_heal_var, command=self._on_auto_toggle,
+            font=ctk.CTkFont("Segoe UI", 12), text_color=TEXT,
+            fg_color=ACCENT, hover_color=ACCENT_H, border_color=BORDER
+        )
+        self._auto_ck.pack(anchor="w", padx=20, pady=(10, 0))
+
+        self._status_var = ctk.StringVar(value="")
+        self._status_lbl = ctk.CTkLabel(
+            self, textvariable=self._status_var,
+            font=ctk.CTkFont("Segoe UI", 11), text_color=SUBTEXT,
+            justify="left", anchor="w"
+        )
+        self._status_lbl.pack(anchor="w", padx=20, pady=(10, 0))
+
+        ctk.CTkButton(
+            self, text="Закрыть", height=34, corner_radius=10,
+            fg_color=CARD2, hover_color=BORDER, border_width=1, border_color=BORDER,
+            font=ctk.CTkFont("Segoe UI", 11), text_color=SUBTEXT,
+            command=self.destroy
+        ).pack(side="bottom", anchor="e", padx=20, pady=14)
+
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
+        threading.Thread(target=self._load_version, daemon=True).start()
+        self._poll()
+
+    def _center(self, master):
+        try:
+            self.update_idletasks()
+            w, h = self.winfo_width(), self.winfo_height()
+            mx, my = master.winfo_rootx(), master.winfo_rooty()
+            mw, mh = master.winfo_width(), master.winfo_height()
+            self.geometry(f"+{mx + (mw - w) // 2}+{my + (mh - h) // 2}")
+        except Exception:
+            pass
+
+    def _load_version(self):
+        try:
+            import self_heal
+            self._q.put(("version", self_heal.current_version()))
+        except Exception:
+            self._q.put(("version", "?"))
+
+    def _on_auto_toggle(self):
+        if self._on_auto_heal:
+            self._on_auto_heal(self._auto_heal_var.get())
+
+    def _set_busy(self, busy: bool):
+        self._busy = busy
+        state = "disabled" if busy else "normal"
+        self._check_btn.configure(state=state)
+        self._update_btn.configure(state=state)
+
+    def _do_check(self):
+        if self._busy:
+            return
+        self._set_busy(True)
+        self._status_var.set("Проверяю наличие обновлений…")
+        threading.Thread(target=self._check_worker, daemon=True).start()
+
+    def _check_worker(self):
+        try:
+            import self_heal
+            cur = self_heal.current_version()
+            latest = self_heal.get_latest_version()
+            outdated = self_heal.compare(cur, latest)
+            msg = f"Текущая: {cur}\nДоступно: {latest}"
+            msg += "\n\nНужно обновление!" if outdated else "\n\nВсё актуально — качайте на здоровье 👍"
+            self._q.put(("check_result", msg))
+        except Exception:
+            self._q.put(("check_result",
+                         "Не удалось проверить обновления.\nПроверьте подключение к интернету."))
+
+    def _do_update(self):
+        if self._busy:
+            return
+        self._auto_ck.configure(state="disabled")
+        self._auto_heal_var.set(True)
+        self._on_auto_toggle()
+        self._set_busy(True)
+        self._status_var.set("Начинаю обновление yt-dlp…")
+        threading.Thread(target=self._update_worker, daemon=True).start()
+
+    def _update_worker(self):
+        try:
+            import self_heal
+            before = self_heal.current_version()
+            new_ver = self_heal.update_yt_dlp(
+                lambda m: self._q.put(("status", m)))
+            if new_ver == before:
+                self._q.put(("update_done", "Обновление не потребовалось — уже актуально."))
+            else:
+                self._q.put(("update_done",
+                             f"yt-dlp обновлён: {before} → {new_ver}\nПрограмма сразу использует новую версию."))
+        except Exception:
+            self._q.put(("update_done",
+                         "Не удалось обновить. Проверьте интернет и попробуйте снова."))
+
+    def _poll(self):
+        try:
+            while True:
+                ev, val = self._q.get_nowait()
+                if ev == "version":
+                    self._ver_lbl.configure(text=f"Текущая версия yt-dlp: {val}")
+                elif ev == "check_result":
+                    self._status_var.set(val)
+                    self._set_busy(False)
+                elif ev == "status":
+                    self._status_var.set(val)
+                elif ev == "update_done":
+                    self._status_var.set(val)
+                    self._set_busy(False)
+                    self._auto_ck.configure(state="normal")
+        except queue.Empty:
+            pass
+        self.after(150, self._poll)
