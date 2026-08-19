@@ -10,6 +10,7 @@
 AppId={{B4A7A-D0WN-L04D-BATY4-2024}}
 AppName={#AppName}
 AppVersion={#AppVersion}
+AppVerName={#AppName} {#AppVersion}
 AppPublisherURL=https://github.com
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf64}\BatyaDownloader
@@ -26,6 +27,15 @@ SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
 UninstallDisplayIcon={app}\{#AppExeName}
+UninstallDisplayName={#AppName} {#AppVersion}
+CloseApplications=yes
+RestartApplications=yes
+; При обновлении всегда ставим в ту же папку, где была прошлая версия
+UsePreviousAppDir=yes
+
+[InstallDelete]
+; Полностью удаляем старую версию перед установкой новой
+Type: filesandordirs; Name: "{app}"
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"

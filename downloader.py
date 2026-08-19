@@ -3,6 +3,7 @@
 
 import os
 import sys
+import time
 
 
 def _ffmpeg_path():
@@ -197,6 +198,13 @@ def download_video(url: str, output_dir: str, quality: str = "1080p",
                     run_clients()
         except Exception:
             pass
+
+    # Второй шанс: YouTube часто временно режет первый запрос (403)
+    if last_msg and _retryable_error(last_msg):
+        if status_callback:
+            status_callback("Повторяю попытку через несколько секунд...")
+        time.sleep(4)
+        run_clients()
 
     if last_msg and error_callback:
         error_callback(_human_error(last_msg))
