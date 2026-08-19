@@ -53,4 +53,6 @@ Name: "{group}\Удалить программу"; Filename: "{uninstallexe}"
 Name: "{commondesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon; IconFilename: "{app}\{#AppExeName}"
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Запустить Батя Downloader"; Flags: nowait postinstall skipifsilent
+; runascurrentuser — запускаем с правами обычного пользователя,
+; иначе приложение стартует с админ-токеном и сеть (yt-dlp/превью) ломается
+Filename: "{app}\{#AppExeName}"; Description: "Запустить Батя Downloader"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runascurrentuser
