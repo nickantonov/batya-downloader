@@ -1,5 +1,9 @@
 # Батя Downloader — ui.py  (Redesign 2026 · Dual Theme)
-# Copyright © Borodachamba Studio by Nick Antonov. All rights reserved.
+# Copyright © 2026 Borodachamba Studio by Nick Antonov.
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version. See LICENSE in this repository.
 
 import customtkinter as ctk
 from tkinter import filedialog
@@ -265,7 +269,7 @@ class BatyaApp(ctk.CTk):
         # ── ФУТЕР ─────────────────────────────────────────────────────────────
         ctk.CTkLabel(
             self,
-            text="© Borodachamba Studio by Nick Antonov. All rights reserved.",
+            text="© 2026 Borodachamba Studio by Nick Antonov · GPL v3",
             font=ctk.CTkFont("Segoe UI", 9),
             text_color=SUBTEXT,
             fg_color=CARD,

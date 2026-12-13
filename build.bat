@@ -1,6 +1,7 @@
 @echo off
 :: Батя Downloader — сборка под Windows x64
-:: Copyright (C) Borodachamba Studio by Nick Antonov. All rights reserved.
+:: Copyright (C) 2026 Borodachamba Studio by Nick Antonov.
+:: Licensed under the GNU General Public License v3. See LICENSE.
 
 echo ============================================
 echo   БАТЯ DOWNLOADER — ХУЯК ИН ПРОДАКШЕН!

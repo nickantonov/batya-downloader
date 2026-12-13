@@ -1,5 +1,6 @@
 ; Батя Downloader — Inno Setup Script
-; Copyright © Borodachamba Studio by Nick Antonov. All rights reserved.
+; Copyright © 2026 Borodachamba Studio by Nick Antonov.
+; Licensed under the GNU General Public License v3. See LICENSE.
 
 #define AppName "Батя Downloader"
 #define AppVersion "3.1"

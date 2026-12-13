@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Батя Downloader" width="180">
+</p>
+
 # Батя Downloader v3.1
 
 > Скачивай YouTube-видео одним кликом. От сына — бате ❤
@@ -74,9 +78,19 @@ troubleshooting: [docs/CHANGES_v3.1.md](docs/CHANGES_v3.1.md).
 
 ---
 
-## Скриншот
+## Скриншоты
+
+**Тёмная тема, превью подгрузилось:**
 
 ![Батя Downloader v3.1](docs/screenshot.png)
+
+**Светлая тема:**
+
+![Светлая тема](docs/screenshot_light.png)
+
+**Окно обслуживания (проверка/обновление yt-dlp):**
+
+![Окно обслуживания](docs/screenshot_heal.png)
 
 ---
 
@@ -151,15 +165,20 @@ batya_downloader/
 │   └── yarlik_progi.png
 └── docs/
     ├── CHANGES_v3.1.md      # подробный разбор исправлений v3.1
-    └── screenshot.png
+    ├── logo.png             # уменьшенный логотип для README
+    ├── screenshot.png       # тёмная тема + загруженное превью
+    ├── screenshot_light.png # светлая тема
+    └── screenshot_heal.png  # окно обслуживания
 ```
 
 ---
 
 ## Лицензия
 
-Copyright © 2026 Borodachamba Studio by Nick Antonov. All rights reserved.
+Copyright © 2026 Borodachamba Studio by Nick Antonov.
 
-Программа является закрытым проприетарным программным обеспечением.
-Любое копирование, распространение или модификация без письменного
-разрешения правообладателя запрещены. Подробнее — см. файл [LICENSE](LICENSE).
+Программа распространяется под лицензией **GNU General Public License v3**
+(GPLv3): можно бесплатно использовать, распространять, копировать и изменять
+программу и её исходный код при условии сохранения тех же свобод для всех
+получателей. Полный текст лицензии — в файле [LICENSE](LICENSE)
+(также см. https://www.gnu.org/licenses/gpl-3.0.html).

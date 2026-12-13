@@ -107,8 +107,8 @@ python -m unittest discover -s tests -v
 Артефакты релиза v3.1.0 (SHA-256):
 
 ```
-BatyaDownloader_Setup_V3.1_auto.exe        f0327184bec9b378296439a38afa652d71d98370ca6f57d520a38a7d3927fe68
-BatyaDownloader_Portable_V3.1_auto_x64.zip a2bb1f680dd7f73dc9863f1661023ed2180a4052f5ce9a304e21fc9c4f669beb
+BatyaDownloader_Setup_V3.1_auto.exe        6091f39067ddaa79bd6a25fddde3a64700848b9af6a67cae2aea63ce627a0fdb
+BatyaDownloader_Portable_V3.1_auto_x64.zip 95268aedf9937dc6774b9c7053b1d713e4709d4eead2f68543dd5a25637f00db
 ```
 
 ## Если всё равно не работает
@@ -123,3 +123,16 @@ BatyaDownloader_Portable_V3.1_auto_x64.zip a2bb1f680dd7f73dc9863f1661023ed2180a4
 - Первый запуск EXE может занимать заметно больше времени (PyInstaller onefile распаковывает ~124 МБ) — это поведение сборки, а не зависание.
 - oEmbed не отдаёт длительность, поэтому при полном отказе yt-dlp в превью будет название и обложка, но без длительности.
 - Проверены публичные видео; приватные, возрастные и требующие входа в аккаунт ссылки могут по-прежнему требовать cookies/PO-токен на стороне yt-dlp.
+
+## Лицензия
+
+Начиная с этого выпуска проект переведён с проприетарной лицензии на
+**GNU General Public License v3 (GPLv3)**: файл `LICENSE` заменён полным
+официальным текстом GPLv3, в исходные файлы добавлены GPL-заголовки
+«free software … either version 3 of the License, or (at your option)
+any later version», в интерфейсе футер показывает «© 2026 … · GPL v3».
+Подробнее о лицензии — https://www.gnu.org/licenses/gpl-3.0.html.
+
+Скриншоты интерфейса лежат в `docs/screenshot.png` (тёмная тема),
+`docs/screenshot_light.png` (светлая тема), `docs/screenshot_heal.png`
+(окно обслуживания); уменьшенный логотип для README — `docs/logo.png`.

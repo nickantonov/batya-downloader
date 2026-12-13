@@ -1,6 +1,10 @@
 # -*- mode: python ; coding: utf-8 -*-
 # Батя Downloader — PyInstaller spec (v2.0 Modern)
-# Copyright © Borodachamba Studio by Nick Antonov. All rights reserved.
+# Copyright © 2026 Borodachamba Studio by Nick Antonov.
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version. See LICENSE in this repository.
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
