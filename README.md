@@ -6,7 +6,16 @@
 
 > Скачивай YouTube-видео одним кликом. От сына — бате ❤
 
-![Screenshot](docs/screenshot.png)
+<p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-3.1.0-blue" alt="Версия 3.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-green.svg" alt="Лицензия GPLv3"></a>
+  <img src="https://img.shields.io/badge/yt--dlp-2026.12.12-555555" alt="yt-dlp 2026.12.12">
+  <img src="https://img.shields.io/badge/platform-Windows%20x64-lightgrey" alt="Платформа Windows x64">
+</p>
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="Батя Downloader v3.1 — тёмная тема, превью загрузилось" width="880">
+</p>
 
 ---
 
@@ -54,6 +63,7 @@
 
 📄 Подробный разбор — первопричины, диагностика по клиентам, проверка и
 troubleshooting: [docs/CHANGES_v3.1.md](docs/CHANGES_v3.1.md).
+История версий: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -82,15 +92,21 @@ troubleshooting: [docs/CHANGES_v3.1.md](docs/CHANGES_v3.1.md).
 
 **Тёмная тема, превью подгрузилось:**
 
-![Батя Downloader v3.1](docs/screenshot.png)
+<p align="center">
+  <img src="docs/screenshot.png" alt="Батя Downloader v3.1 — тёмная тема" width="880">
+</p>
 
 **Светлая тема:**
 
-![Светлая тема](docs/screenshot_light.png)
+<p align="center">
+  <img src="docs/screenshot_light.png" alt="Светлая тема" width="880">
+</p>
 
 **Окно обслуживания (проверка/обновление yt-dlp):**
 
-![Окно обслуживания](docs/screenshot_heal.png)
+<p align="center">
+  <img src="docs/screenshot_heal.png" alt="Окно обслуживания" width="560">
+</p>
 
 ---
 
@@ -155,6 +171,7 @@ batya_downloader/
 ├── self_heal.py             # Самолечение: проверка/обновление yt-dlp
 ├── widgets.py               # Кастомные виджеты (Canvas)
 ├── batya_downloader.spec    # PyInstaller конфиг
+├── CHANGELOG.md             # история версий
 ├── installer.iss            # Inno Setup скрипт
 ├── build.bat                # Скрипт сборки
 ├── requirements.txt
