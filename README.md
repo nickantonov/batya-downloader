@@ -48,6 +48,9 @@
 - ✅ Ссылки `music.youtube.com`, `/live/`, `/embed/` и `?v=` не первым параметром
   теперь распознаются как YouTube.
 
+📄 Подробный разбор — первопричины, диагностика по клиентам, проверка и
+troubleshooting: [docs/CHANGES_v3.1.md](docs/CHANGES_v3.1.md).
+
 ---
 
 ## Что нового в v3.0 и что исправлено
@@ -73,7 +76,7 @@
 
 ## Скриншот
 
-![Батя Downloader v3.0](docs/screenshot.png)
+![Батя Downloader v3.1](docs/screenshot.png)
 
 ---
 
@@ -87,11 +90,19 @@
 
 ### Из исходников
 
-**Требования:** Python 3.10+, FFmpeg в PATH
+**Требования:** Python 3.10+; FFmpeg в PATH либо готовый `bin/ffmpeg.exe` рядом с программой (в релизной сборке FFmpeg уже вшит в .exe)
 
 ```bash
 pip install -r requirements.txt
 python main.py
+```
+
+Тесты:
+
+```bash
+python -m unittest discover -s tests -v
+# сетевые проверки реального YouTube (PowerShell):
+# $env:BATYA_NETWORK_TESTS=1; python -m unittest discover -s tests -v
 ```
 
 ### Сборка .exe
@@ -133,10 +144,13 @@ batya_downloader/
 ├── installer.iss            # Inno Setup скрипт
 ├── build.bat                # Скрипт сборки
 ├── requirements.txt
+├── tests/
+│   └── test_downloader.py   # тесты (оффлайн + сетевые при BATYA_NETWORK_TESTS=1)
 ├── img/
 │   ├── icon.ico
 │   └── yarlik_progi.png
 └── docs/
+    ├── CHANGES_v3.1.md      # подробный разбор исправлений v3.1
     └── screenshot.png
 ```
 
