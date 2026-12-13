@@ -130,9 +130,9 @@ class BatyaApp(ctk.CTk):
         ctk.set_appearance_mode(_saved_theme)
         ctk.set_default_color_theme("blue")
 
-        self.title("Батя Downloader v3.0")
+        self.title("Батя Downloader v3.1")
         self.resizable(False, False)
-        self.geometry("880x520")
+        self.geometry("880x576")
         self.configure(fg_color=BG)
 
         self._queue: queue.Queue = queue.Queue()
@@ -217,7 +217,7 @@ class BatyaApp(ctk.CTk):
             text_color=TEXT
         ).pack(anchor="w")
         ctk.CTkLabel(
-            title_col, text="От сына — бате  ❤  ·  v3.0",
+            title_col,             text="От сына — бате  ❤  ·  v3.1",
             font=ctk.CTkFont("Segoe UI", 10, slant="italic"),
             text_color=ACCENT
         ).pack(anchor="w")
@@ -452,7 +452,7 @@ class BatyaApp(ctk.CTk):
         self._info_frame.grid_columnconfigure(0, weight=1)
 
         self._thumb_label = ctk.CTkLabel(
-            self._info_frame, text="", width=280, height=157,
+            self._info_frame, text="", width=256, height=144,
             corner_radius=12, fg_color=CARD2,
         )
         self._thumb_label.grid(row=0, column=0, padx=14, pady=(14, 8), sticky="ew")
@@ -460,7 +460,7 @@ class BatyaApp(ctk.CTk):
         self._video_title_lbl = ctk.CTkLabel(
             self._info_frame, text="",
             font=ctk.CTkFont("Segoe UI", 12, "bold"),
-            text_color=TEXT, wraplength=280,
+            text_color=TEXT, wraplength=256,
             anchor="w", justify="left",
         )
         self._video_title_lbl.grid(row=1, column=0, sticky="ew", padx=14, pady=(0, 2))
@@ -639,41 +639,58 @@ class BatyaApp(ctk.CTk):
         threading.Thread(target=self._fetch_thread, args=(url,), daemon=True).start()
 
     def _fetch_thread(self, url: str):
+        # Превью НЕ должно зависеть от успеха yt-dlp: раньше get_video_info
+        # падал (клиент android -> "No video formats found") — и миниатюра
+        # даже не пробовалась загрузиться, хотя img.youtube.com отдаёт её
+        # без всяких форматов. Теперь метаданные и обложка независимы.
+        info = None
         try:
             info = get_video_info(url)
-            thumb_ctk = None
-            video_id  = self._extract_video_id(url)
-            if video_id:
-                for q in ("maxresdefault", "hqdefault", "mqdefault"):
-                    thumb_url = f"https://img.youtube.com/vi/{video_id}/{q}.jpg"
-                    try:
-                        req = urllib.request.Request(
-                            thumb_url, headers={"User-Agent": "Mozilla/5.0"})
-                        with urllib.request.urlopen(req, timeout=6) as resp:
-                            raw = resp.read()
-                        if len(raw) > 1000:
-                            pil = Image.open(io.BytesIO(raw)).convert("RGB")
-                            w, h = pil.size
-                            th = int(w * 9 / 16)
-                            if th <= h:
-                                top = (h - th) // 2
-                                pil = pil.crop((0, top, w, top + th))
-                            pil = pil.resize((280, 157), Image.LANCZOS)
-                            thumb_ctk = ctk.CTkImage(
-                                light_image=pil, dark_image=pil, size=(280, 157))
-                            break
-                    except Exception:
-                        continue
-            self._queue.put(("info", (info, thumb_ctk)))
         except Exception:
+            info = None
+
+        thumb_ctk = None
+        video_id  = self._extract_video_id(url)
+        if video_id:
+            for q in ("maxresdefault", "hqdefault", "mqdefault"):
+                thumb_url = f"https://img.youtube.com/vi/{video_id}/{q}.jpg"
+                try:
+                    req = urllib.request.Request(
+                        thumb_url, headers={"User-Agent": "Mozilla/5.0"})
+                    with urllib.request.urlopen(req, timeout=6) as resp:
+                        raw = resp.read()
+                    if len(raw) <= 1000:
+                        continue
+                    pil = Image.open(io.BytesIO(raw)).convert("RGB")
+                    w, h = pil.size
+                    # maxresdefault для видео без HD-обложки — это заглушка
+                    # 120x90, а не настоящая миниатюра: пробуем следующее качество.
+                    if w < 200:
+                        continue
+                    th = int(w * 9 / 16)
+                    if th <= h:
+                        top = (h - th) // 2
+                        pil = pil.crop((0, top, w, top + th))
+                    pil = pil.resize((256, 144), Image.LANCZOS)
+                    thumb_ctk = ctk.CTkImage(
+                        light_image=pil, dark_image=pil, size=(256, 144))
+                    break
+                except Exception:
+                    continue
+
+        if info is None and thumb_ctk is None:
             self._queue.put(("info_error", None))
+            return
+        if info is None:
+            info = {"title": "Видео с YouTube", "duration": 0}
+        self._queue.put(("info", (info, thumb_ctk)))
 
     @staticmethod
     def _extract_video_id(url: str) -> str:
         for pattern in (
-            r'youtube\.com/watch\?v=([a-zA-Z0-9_-]{11})',
+            r'[?&]v=([a-zA-Z0-9_-]{11})',
             r'youtu\.be/([a-zA-Z0-9_-]{11})',
-            r'youtube\.com/shorts/([a-zA-Z0-9_-]{11})',
+            r'youtube\.com/(?:shorts|live|embed|v)/([a-zA-Z0-9_-]{11})',
         ):
             m = re.search(pattern, url)
             if m:

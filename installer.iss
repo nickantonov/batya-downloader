@@ -2,7 +2,7 @@
 ; Copyright © Borodachamba Studio by Nick Antonov. All rights reserved.
 
 #define AppName "Батя Downloader"
-#define AppVersion "3.0"
+#define AppVersion "3.1"
 #define AppPublisher "Borodachamba Studio by Nick Antonov"
 #define AppExeName "BatyaDownloader.exe"
 
@@ -11,8 +11,8 @@ AppId={{B4A7A-D0WN-L04D-BATY4-2024}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-VersionInfoVersion=3.0.0
-AppPublisherURL=https://github.com
+VersionInfoVersion=3.1.0
+AppPublisherURL=https://github.com/nickantonov/batya-downloader
 AppPublisher={#AppPublisher}
 DefaultDirName={autopf64}\BatyaDownloader
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -20,7 +20,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 UsePreviousAppDir=no
 DefaultGroupName={#AppName}
 OutputDir=dist
-OutputBaseFilename=BatyaDownloader_Setup_V3_auto
+OutputBaseFilename=BatyaDownloader_Setup_V3.1_auto
 SetupIconFile=img\icon.ico
 WizardImageFile=img\installer_banner.bmp
 WizardSmallImageFile=img\installer_small.bmp

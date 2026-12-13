@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import zipfile
 import urllib.request
@@ -62,10 +63,14 @@ def get_latest_version() -> str:
 
 
 def _wheel_url(payload: dict):
-    for f in payload.get("urls", []):
-        if f.get("packagetype") == "bdist_wheel" and f["filename"].endswith(".whl"):
-            return f["url"]
-    return None
+    wheels = [f for f in payload.get("urls", [])
+              if f.get("packagetype") == "bdist_wheel"
+              and f["filename"].endswith(".whl")]
+    if not wheels:
+        return None
+    # Предпочитаем универсальный wheel (py2.py3/py3-none-any) — он один для всех Python.
+    wheels.sort(key=lambda f: 0 if "none-any" in f["filename"] else 1)
+    return wheels[0]["url"]
 
 
 def is_outdated() -> bool:
@@ -89,7 +94,7 @@ def _download(url: str, dest: str, status_cb=None) -> None:
                     status_cb(f"Скачиваю обновление... {got // 1024} КБ / {total // 1024} КБ" if not total else f"Скачиваю обновление... {pct:.0f}%")
 
 
-def _purge_yt_dlp_modules() -> None:
+def _purge_yt_dlp_modules() -> list:
     removed = []
     for name in list(sys.modules):
         if name == "yt_dlp" or name.startswith("yt_dlp."):
@@ -105,6 +110,46 @@ def activate(pkg_dir: str) -> str:
     _purge_yt_dlp_modules()
     import yt_dlp
     return getattr(yt_dlp.version, "__version__", "?")
+
+
+def _live_version(pkg_dir: str):
+    """Версия yt-dlp, лежащего в пакете самолечения (без импорта), или None."""
+    version_py = os.path.join(pkg_dir, "yt_dlp", "version.py")
+    try:
+        with open(version_py, "r", encoding="utf-8", errors="ignore") as f:
+            m = re.search(r"__version__\s*=\s*'([^']+)'", f.read())
+        return m.group(1) if m else None
+    except Exception:
+        return None
+
+
+def activate_if_present() -> bool:
+    """При старте: подключить скачанный самолечением yt-dlp, если он новее.
+
+    Раньше activate() вызывалась только после обновления в той же сессии,
+    поэтому на следующем запуске приложение снова стартовало со старой
+    встроенной версией yt-dlp, а свежая из ~/.batya_downloader игнорировалась.
+    Возвращает True, если живая копия подключена и уже активна.
+    """
+    pkg_dir = user_pkg_dir()
+    live_ver = _live_version(pkg_dir)
+    if not live_ver:
+        return False
+    try:
+        import yt_dlp
+        cur_file = os.path.abspath(getattr(yt_dlp, "__file__", "") or "")
+        if cur_file.startswith(os.path.abspath(pkg_dir)):
+            return True
+        cur_ver = getattr(yt_dlp.version, "__version__", "?")
+    except Exception:
+        cur_ver = "?"
+    if cur_ver != "?" and not compare(cur_ver, live_ver):
+        return False  # встроенный/системный yt-dlp не старше живого — не трогаем
+    try:
+        activate(pkg_dir)
+        return True
+    except Exception:
+        return False
 
 
 def update_yt_dlp(status_cb=None) -> str:
@@ -131,6 +176,20 @@ def update_yt_dlp(status_cb=None) -> str:
 
     if status_cb:
         status_cb("Распаковываю...")
+    # Чистим старую копию целиком: extractall поверх неё оставлял файлы
+    # удалённых модулей от предыдущих версий (смесь dist-info 2026.7.4 + 2026.12.12).
+    for name in os.listdir(pkg_dir):
+        if name == "yt_dlp.whl":
+            continue
+        stale = os.path.join(pkg_dir, name)
+        if name == "yt_dlp" or name.startswith("yt_dlp-") or name == "yt_dlp.libs":
+            if os.path.isdir(stale):
+                shutil.rmtree(stale, ignore_errors=True)
+            else:
+                try:
+                    os.remove(stale)
+                except OSError:
+                    pass
     with zipfile.ZipFile(whl_path) as z:
         z.extractall(pkg_dir)
 
